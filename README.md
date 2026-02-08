@@ -4,7 +4,7 @@ Interactive knowledge graph visualizing Dan Koe's content and ideas across Newsl
 
 ## Live Demo
 
-🔗 **[View Live Demo](https://USERNAME.github.io/dan-koe-graph/)**
+🔗 **[View Live Demo](https://limitless2023.github.io/dan-koe-graph/)**
 
 ## Features
 
@@ -45,7 +45,7 @@ Interactive knowledge graph visualizing Dan Koe's content and ideas across Newsl
 
 ```bash
 # Clone the repository
-git clone https://github.com/USERNAME/dan-koe-graph.git
+git clone https://github.com/Limitless2023/dan-koe-graph.git
 cd dan-koe-graph
 
 # Open in browser (no server needed)
