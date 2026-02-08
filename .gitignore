@@ -1,0 +1,13 @@
+# Backups
+*.backup
+
+# Data processing artifacts
+data/substack-raw.json
+data/items-for-html.txt
+data/processed-items.json
+
+# Node modules (if any)
+node_modules/
+
+# OS
+.DS_Store

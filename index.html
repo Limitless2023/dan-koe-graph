@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dan Koe · Knowledge Map</title>
+  <style>
+/* ============================================================
+ * DAN KOE KNOWLEDGE MAP — Cosmic Dark Theme
+ * Single-file interactive knowledge graph + timeline
+ * ============================================================ */
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg-void: #06060f;
+  --bg-space: #0a0a1a;
+  --bg-nebula: #12122a;
+  --bg-card: #1a1a3e;
+  --bg-card-hover: #232350;
+  --text-star: #e8e8ff;
+  --text-dust: #8888aa;
+  --text-dim: #444466;
+  --border: rgba(255,255,255,0.06);
+  --border-active: rgba(255,255,255,0.15);
+  --shadow: 0 4px 24px rgba(0,0,0,0.5);
+  --header-bg: rgba(10,10,26,0.85);
+  --filter-bg: rgba(10,10,26,0.75);
+  --panel-bg: rgba(10,10,26,0.92);
+  --tip-bg: rgba(26,26,62,0.95);
+  --edge-color: rgba(255,255,255,0.06);
+  --edge-hover: rgba(255,255,255,0.35);
+  --edge-dim: rgba(255,255,255,0.01);
+  --label-stroke: #06060f;
+  --node-glow: 1;
+  --header-h: 56px;
+  --filter-h: 44px;
+  --panel-w: 360px;
+  --font: system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+/* ---- Light Theme ---- */
+body.light {
+  --bg-void: #f4f4f8;
+  --bg-space: #ffffff;
+  --bg-nebula: #eeeef3;
+  --bg-card: #e4e4ec;
+  --bg-card-hover: #d8d8e4;
+  --text-star: #1a1a2e;
+  --text-dust: #555570;
+  --text-dim: #8888a0;
+  --border: rgba(0,0,0,0.07);
+  --border-active: rgba(0,0,0,0.16);
+  --shadow: 0 4px 20px rgba(0,0,0,0.08);
+  --header-bg: rgba(255,255,255,0.82);
+  --filter-bg: rgba(255,255,255,0.72);
+  --panel-bg: rgba(255,255,255,0.92);
+  --tip-bg: rgba(255,255,255,0.96);
+  --edge-color: rgba(0,0,0,0.07);
+  --edge-hover: rgba(0,0,0,0.3);
+  --edge-dim: rgba(0,0,0,0.02);
+  --label-stroke: #f4f4f8;
+  --node-glow: 0.5;
+}
+
+html, body {
+  height: 100%; overflow: hidden;
+  font-family: var(--font);
+  background: var(--bg-void);
+  color: var(--text-star);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---- Starfield ---- */
+#starfield {
+  position: fixed; inset: 0;
+  pointer-events: none; z-index: 0;
+}
+
+/* ---- Scrollbar ---- */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border-active); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-dim); }
+
+/* ---- Header ---- */
+.header {
+  position: fixed; top: 0; left: 0; right: 0;
+  height: var(--header-h);
+  background: var(--header-bg);
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center;
+  padding: 0 20px; gap: 14px; z-index: 100;
+}
+.logo { font-size: 15px; font-weight: 600; white-space: nowrap; }
+.logo span { color: var(--text-dim); font-weight: 400; }
+.search-wrap { flex: 1; max-width: 360px; position: relative; }
+.search-icon {
+  position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+  width: 14px; height: 14px; color: var(--text-dim); pointer-events: none;
+}
+.search-input {
+  width: 100%; padding: 7px 14px 7px 34px;
+  border-radius: 999px; border: 1px solid var(--border);
+  background: var(--bg-nebula); color: var(--text-star);
+  font-size: 13px; outline: none;
+  transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+}
+.search-input:focus {
+  border-color: var(--border-active);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--border-active) 30%, transparent);
+}
+.search-input::placeholder { color: var(--text-dim); }
+
+/* ---- Theme Toggle ---- */
+.theme-btn {
+  width: 34px; height: 34px; border: none; border-radius: 999px;
+  background: var(--bg-nebula); color: var(--text-dust);
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  transition: all 0.25s; flex-shrink: 0;
+}
+.theme-btn:hover { color: var(--text-star); background: var(--bg-card); }
+.theme-btn svg { width: 16px; height: 16px; transition: transform 0.3s; }
+body.light .theme-btn svg { transform: rotate(180deg); }
+
+/* ---- View Toggle ---- */
+.view-toggle {
+  display: flex; background: var(--bg-nebula);
+  border-radius: 999px; padding: 3px; position: relative;
+}
+.toggle-btn {
+  padding: 5px 16px; border: none; background: none;
+  color: var(--text-dust); font-size: 12px; font-weight: 500;
+  cursor: pointer; border-radius: 999px; position: relative; z-index: 1;
+  transition: color 0.25s;
+}
+.toggle-btn.active { color: var(--text-star); }
+.toggle-indicator {
+  position: absolute; top: 3px; height: calc(100% - 6px);
+  background: var(--bg-card); border-radius: 999px;
+  transition: left 0.3s cubic-bezier(.4,0,.2,1), width 0.3s cubic-bezier(.4,0,.2,1);
+}
+
+/* ---- Filter Bar ---- */
+.filter-bar {
+  position: fixed; top: var(--header-h); left: 0; right: 0;
+  height: var(--filter-h);
+  background: var(--filter-bg);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center;
+  padding: 0 20px; gap: 20px; z-index: 99;
+  overflow-x: auto;
+}
+.filter-group { display: flex; gap: 5px; align-items: center; }
+.filter-label {
+  font-size: 10px; color: var(--text-dim);
+  text-transform: uppercase; letter-spacing: 0.06em;
+  margin-right: 4px; white-space: nowrap;
+}
+.filter-sep {
+  width: 1px; height: 20px; background: var(--border); margin: 0 4px;
+}
+.pill {
+  padding: 3px 10px; border-radius: 999px;
+  border: 1px solid var(--border); background: transparent;
+  color: var(--text-dust); font-size: 11px; cursor: pointer;
+  transition: all 0.2s; white-space: nowrap;
+}
+.pill:hover { border-color: var(--border-active); color: var(--text-star); }
+.pill.on {
+  border-color: var(--pill-c, #fff);
+  color: var(--pill-c, #fff);
+  background: color-mix(in srgb, var(--pill-c, #fff) 12%, transparent);
+}
+
+/* ---- Viz Container ---- */
+.viz { position: fixed; top: calc(var(--header-h) + var(--filter-h)); left: 0; right: 0; bottom: 0; z-index: 1; }
+.viz svg { width: 100%; height: 100%; display: block; }
+#timeline-svg { display: none; }
+
+/* ---- Graph Styles ---- */
+.edge { stroke-linecap: round; }
+.node-label {
+  fill: var(--text-dust); font-size: 10px;
+  text-anchor: middle; pointer-events: none;
+  paint-order: stroke; stroke: var(--label-stroke);
+  stroke-width: 3px; stroke-linecap: round; stroke-linejoin: round;
+}
+
+/* ---- Timeline Styles ---- */
+.time-axis text { fill: var(--text-dim); font-size: 10px; }
+.time-axis line, .time-axis path { stroke: var(--border); }
+.lane-bg { opacity: 0.03; }
+.lane-label { font-size: 11px; font-weight: 500; }
+.tl-dot { cursor: pointer; transition: opacity 0.3s; }
+
+/* ---- Detail Panel ---- */
+.panel {
+  position: fixed;
+  top: calc(var(--header-h) + var(--filter-h));
+  right: 0; width: var(--panel-w); bottom: 0;
+  background: var(--panel-bg);
+  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  border-left: 1px solid var(--border);
+  z-index: 50; transform: translateX(100%);
+  transition: transform 0.3s cubic-bezier(.4,0,.2,1);
+  overflow-y: auto; padding: 24px;
+}
+.panel.open { transform: translateX(0); }
+.panel-close {
+  position: absolute; top: 12px; right: 12px;
+  width: 28px; height: 28px; border: none;
+  background: var(--bg-nebula); color: var(--text-dust);
+  border-radius: 6px; cursor: pointer; font-size: 16px;
+  display: flex; align-items: center; justify-content: center;
+}
+.panel-close:hover { color: var(--text-star); }
+.panel-title { font-size: 17px; font-weight: 600; margin-bottom: 8px; padding-right: 36px; line-height: 1.35; }
+.panel-meta { display: flex; gap: 10px; font-size: 12px; color: var(--text-dust); margin-bottom: 14px; align-items: center; }
+.sdot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+.panel-hr { height: 1px; background: var(--border); margin: 14px 0; }
+.panel-desc { font-size: 13px; color: var(--text-dust); line-height: 1.6; margin-bottom: 14px; }
+.panel-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 12px; }
+.tag {
+  padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 500;
+  border: 1px solid var(--border);
+}
+.panel-items { display: flex; flex-direction: column; gap: 6px; }
+.p-item {
+  padding: 10px 12px; border-radius: 8px;
+  background: var(--bg-nebula); border: 1px solid var(--border);
+  cursor: pointer; transition: all 0.2s;
+}
+.p-item:hover { background: var(--bg-card); border-color: var(--border-active); }
+.p-item-title { font-size: 13px; font-weight: 500; margin-bottom: 3px; }
+.p-item-meta { font-size: 11px; color: var(--text-dim); display: flex; align-items: center; gap: 6px; }
+.panel-link {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 16px; border-radius: 8px;
+  background: var(--bg-nebula); color: var(--text-star);
+  font-size: 13px; text-decoration: none;
+  border: 1px solid var(--border); transition: all 0.2s;
+}
+.panel-link:hover { background: var(--bg-card); border-color: var(--border-active); }
+.section-label { font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; }
+
+/* ---- Tooltip ---- */
+.tip {
+  position: fixed; padding: 8px 12px;
+  background: var(--tip-bg); backdrop-filter: blur(12px);
+  border: 1px solid var(--border-active); border-radius: 8px;
+  font-size: 12px; color: var(--text-star);
+  pointer-events: none; z-index: 200; max-width: 260px;
+  box-shadow: var(--shadow);
+  opacity: 0; transition: opacity 0.12s;
+}
+.tip.on { opacity: 1; }
+.tip-title { font-weight: 600; margin-bottom: 3px; }
+.tip-sub { color: var(--text-dust); font-size: 11px; }
+
+/* ---- Legend ---- */
+.legend {
+  position: fixed; bottom: 14px; left: 14px;
+  display: flex; flex-wrap: wrap; gap: 12px; z-index: 10;
+  font-size: 10px; color: var(--text-dim);
+}
+.leg { display: flex; align-items: center; gap: 4px; }
+.leg-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+/* ---- Stats ---- */
+.stats {
+  position: fixed; bottom: 14px; right: 14px;
+  font-size: 10px; color: var(--text-dim); z-index: 10;
+}
+  </style>
+</head>
+<body>
+
+<canvas id="starfield"></canvas>
+
+<header class="header">
+  <div class="logo">Dan Koe <span>· Knowledge Map</span></div>
+  <div class="search-wrap">
+    <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    <input class="search-input" id="searchInput" type="text" placeholder="Search concepts & content..." />
+  </div>
+  <div class="view-toggle" id="viewToggle">
+    <button class="toggle-btn active" data-view="graph">Graph</button>
+    <button class="toggle-btn" data-view="timeline">Timeline</button>
+    <div class="toggle-indicator" id="toggleInd"></div>
+  </div>
+  <button class="theme-btn" id="themeBtn" title="Toggle light/dark mode">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+  </button>
+</header>
+
+<div class="filter-bar" id="filterBar"></div>
+
+<div class="viz" id="viz">
+  <svg id="graph-svg"></svg>
+  <svg id="timeline-svg"></svg>
+</div>
+
+<aside class="panel" id="panel">
+  <button class="panel-close" id="panelClose">&times;</button>
+  <div id="panelContent"></div>
+</aside>
+
+<div class="tip" id="tip"></div>
+<div class="legend" id="legend"></div>
+<div class="stats" id="stats"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+<script>
+'use strict';
+
+/* ============================================================
+ * DATA — 种子数据：7 主题 / 30 概念 / 35 内容条目
+ * ============================================================ */
+const DATA = {
+  topics: [
+    { id: 'philosophy', label: 'Philosophy', color: '#8B5CF6' },
+    { id: 'self-dev', label: 'Self-Development', color: '#EC4899' },
+    { id: 'business', label: 'Business', color: '#F59E0B' },
+    { id: 'writing', label: 'Writing', color: '#10B981' },
+    { id: 'lifestyle', label: 'Lifestyle', color: '#06B6D4' },
+    { id: 'ai-tech', label: 'AI & Tech', color: '#3B82F6' },
+    { id: 'spirituality', label: 'Spirituality', color: '#F97316' }
+  ],
+
+  sources: [
+    { id: 'newsletter', label: 'Newsletter', color: '#F59E0B' },
+    { id: 'youtube', label: 'YouTube', color: '#EF4444' },
+    { id: 'podcast', label: 'Podcast', color: '#10B981' },
+    { id: 'twitter', label: 'Twitter/X', color: '#3B82F6' }
+  ],
+
+  concepts: [
+    { id: 'entropy', label: 'Entropy', topicId: 'philosophy', weight: 2, desc: 'The supreme law — everything tends toward disorder without focused energy' },
+    { id: 'psychic-entropy', label: 'Psychic Entropy', topicId: 'philosophy', weight: 2, desc: 'Mental disorder without self-generated goals' },
+    { id: 'meaning-crisis', label: 'Meaning Crisis', topicId: 'philosophy', weight: 2, desc: "Civilization's loss of inherited meaning structures" },
+    { id: 'consciousness', label: 'Consciousness', topicId: 'philosophy', weight: 4, desc: 'Awareness as the foundation of all experience and growth' },
+    { id: 'perspective', label: 'Perspective', topicId: 'philosophy', weight: 6, desc: 'Unique viewpoint as ultimate creative and economic value' },
+
+    { id: 'focus', label: 'Focus', topicId: 'self-dev', weight: 7, desc: 'Anti-entropy force — trainable mental muscle for ordering consciousness' },
+    { id: 'energy', label: 'Energy', topicId: 'self-dev', weight: 3, desc: 'Mental resources directed toward self-created goals' },
+    { id: 'self-exp', label: 'Self-Experimentation', topicId: 'self-dev', weight: 4, desc: 'Direct experience as the source of original thinking' },
+    { id: 'human-3', label: 'HUMAN 3.0', topicId: 'self-dev', weight: 3, desc: 'Developmental framework: Conformist → Individualist → Synthesist' },
+    { id: 'ego-dev', label: 'Ego Development', topicId: 'self-dev', weight: 4, desc: 'Growing the ego toward reality alignment, not destroying it' },
+    { id: 'anti-vision', label: 'Anti-Vision', topicId: 'self-dev', weight: 2, desc: "Using what you don't want to crystallize what you do" },
+
+    { id: 'one-person-biz', label: 'One-Person Business', topicId: 'business', weight: 6, desc: 'Productize yourself — solve your problems, sell the solution' },
+    { id: 'value-creation', label: 'Value Creation', topicId: 'business', weight: 6, desc: 'Reversing entropy for others — the fundamental business skill' },
+    { id: 'mental-monet', label: 'Mental Monetization', topicId: 'business', weight: 3, desc: 'Turn the knowledge in your head into digital products' },
+    { id: 'personal-brand', label: 'Personal Brand', topicId: 'business', weight: 5, desc: 'Trust mechanism and traffic source, not a business model' },
+    { id: 'synthesizer', label: 'The Synthesizer', topicId: 'business', weight: 5, desc: 'A DJ of ideas — career archetype for the endlessly curious' },
+    { id: 'digital-lev', label: 'Digital Leverage', topicId: 'business', weight: 5, desc: 'Internet as infinite-scale business infrastructure' },
+    { id: 'productize', label: 'Productize Yourself', topicId: 'business', weight: 2, desc: 'The core act: become the product by solving your own problems' },
+
+    { id: 'writing-think', label: 'Writing = Thinking', topicId: 'writing', weight: 5, desc: 'Writing as the foundation of all media and clear thought' },
+    { id: 'content-repurp', label: 'Content Repurposing', topicId: 'writing', weight: 4, desc: 'One newsletter → all platforms in 10 minutes' },
+    { id: 'authentic', label: 'Authentic Content', topicId: 'writing', weight: 3, desc: 'Perspective-driven content over template-based value posts' },
+    { id: 'two-hour-writer', label: '2 Hour Writer', topicId: 'writing', weight: 1, desc: 'The writing system behind $6.9M revenue' },
+
+    { id: 'four-hour-day', label: '4-Hour Workday', topicId: 'lifestyle', weight: 2, desc: 'Optimize for the right work, not more hours' },
+    { id: 'lifestyle-des', label: 'Lifestyle Design', topicId: 'lifestyle', weight: 3, desc: 'Collecting perspectives and designing your own life template' },
+    { id: 'attention', label: 'Attention Mgmt', topicId: 'lifestyle', weight: 3, desc: 'Your attention is the RAM — thoughts are programs slowing performance' },
+
+    { id: 'future-work', label: 'Future of Work', topicId: 'ai-tech', weight: 2, desc: 'Work becomes meaningless — meaning must be self-generated' },
+    { id: 'ai-tool', label: 'AI as Tool', topicId: 'ai-tech', weight: 6, desc: "Leverage AI, don't compete with it" },
+    { id: 'future-skills', label: 'Future-Proof Skills', topicId: 'ai-tech', weight: 3, desc: 'Skills that survive: agency, taste, perspective, persuasion' },
+
+    { id: 'trans-rational', label: 'Trans-rational', topicId: 'spirituality', weight: 1, desc: 'Beyond atheism to integrated spirituality at higher development' },
+    { id: 'wake-clean-grow', label: 'Wake / Clean / Grow', topicId: 'spirituality', weight: 2, desc: "Ken Wilber's three vectors of human development" }
+  ],
+
+  conceptLinks: [
+    { source: 'entropy', target: 'psychic-entropy', strength: 0.9 },
+    { source: 'entropy', target: 'focus', strength: 0.7 },
+    { source: 'psychic-entropy', target: 'focus', strength: 0.7 },
+    { source: 'psychic-entropy', target: 'attention', strength: 0.6 },
+    { source: 'meaning-crisis', target: 'future-work', strength: 0.7 },
+    { source: 'meaning-crisis', target: 'consciousness', strength: 0.6 },
+    { source: 'consciousness', target: 'human-3', strength: 0.7 },
+    { source: 'consciousness', target: 'ego-dev', strength: 0.6 },
+    { source: 'perspective', target: 'authentic', strength: 0.7 },
+    { source: 'perspective', target: 'synthesizer', strength: 0.7 },
+    { source: 'focus', target: 'energy', strength: 0.7 },
+    { source: 'focus', target: 'four-hour-day', strength: 0.6 },
+    { source: 'focus', target: 'attention', strength: 0.7 },
+    { source: 'self-exp', target: 'lifestyle-des', strength: 0.5 },
+    { source: 'human-3', target: 'ego-dev', strength: 0.8 },
+    { source: 'ego-dev', target: 'trans-rational', strength: 0.6 },
+    { source: 'ego-dev', target: 'wake-clean-grow', strength: 0.6 },
+    { source: 'anti-vision', target: 'lifestyle-des', strength: 0.7 },
+    { source: 'one-person-biz', target: 'value-creation', strength: 0.9 },
+    { source: 'one-person-biz', target: 'productize', strength: 0.9 },
+    { source: 'one-person-biz', target: 'digital-lev', strength: 0.7 },
+    { source: 'one-person-biz', target: 'mental-monet', strength: 0.7 },
+    { source: 'value-creation', target: 'synthesizer', strength: 0.7 },
+    { source: 'synthesizer', target: 'writing-think', strength: 0.6 },
+    { source: 'synthesizer', target: 'perspective', strength: 0.7 },
+    { source: 'writing-think', target: 'content-repurp', strength: 0.7 },
+    { source: 'writing-think', target: 'authentic', strength: 0.7 },
+    { source: 'content-repurp', target: 'two-hour-writer', strength: 0.8 },
+    { source: 'content-repurp', target: 'personal-brand', strength: 0.5 },
+    { source: 'personal-brand', target: 'authentic', strength: 0.6 },
+    { source: 'ai-tool', target: 'future-skills', strength: 0.8 },
+    { source: 'ai-tool', target: 'future-work', strength: 0.7 },
+    { source: 'future-work', target: 'meaning-crisis', strength: 0.7 },
+    { source: 'trans-rational', target: 'wake-clean-grow', strength: 0.8 },
+    { source: 'four-hour-day', target: 'lifestyle-des', strength: 0.5 },
+    { source: 'anti-vision', target: 'focus', strength: 0.5 },
+    { source: 'digital-lev', target: 'personal-brand', strength: 0.5 }
+  ],
+
+  items: [
+    { id: 'nl-01', title: "How to think like a strategic genius (5d thinking)", date: '2026-01-27', source: 'newsletter', url: "https://thedankoe.com/letters/how-to-think-like-a-strategic-genius/", conceptIds: ["writing-think"], primaryTopicId: 'philosophy', excerpt: "When everyone outsources their thinking to machines, thinking becomes your competitive advantage" },
+    { id: 'nl-02', title: "This prompt will change how you write (find your intellectual signature)", date: '2026-01-24', source: 'newsletter', url: "https://thedankoe.com/letters/this-prompt-will-change-your-life/", conceptIds: ["perspective","writing-think"], primaryTopicId: 'writing', excerpt: "If you're a writer or creator, you need an intellectual signature" },
+    { id: 'nl-03', title: "The future of work when work is meaningless", date: '2026-01-21', source: 'newsletter', url: "https://thedankoe.com/letters/the-future-of-work-when-work-is-meaningless/", conceptIds: ["meaning-crisis","future-work","ai-tool"], primaryTopicId: 'philosophy', excerpt: "Money, AI, jobs and specifically, what the future may hold for creatives" },
+    { id: 'nl-04', title: "Full Guide: How To Start Writing Long Form (Essays, Articles, Newsletters, etc)", date: '2026-01-13', source: 'newsletter', url: "https://thedankoe.com/letters/full-guide-how-to-start-writing-long/", conceptIds: ["writing-think"], primaryTopicId: 'writing', excerpt: "For those who don't care about short form and have deep ideas they want to articulate online" },
+    { id: 'nl-05', title: "If you have multiple interests, do not waste the next 2-3 years", date: '2026-01-10', source: 'newsletter', url: "https://thedankoe.com/letters/if-you-have-multiple-interests-do/", conceptIds: ["synthesizer"], primaryTopicId: 'philosophy', excerpt: "They want to put you in a box, don't let them. This is your last advantage." },
+    { id: 'nl-06', title: "How to stand out in the dead internet", date: '2026-01-07', source: 'newsletter', url: "https://thedankoe.com/letters/the-death-of-value-based-content/", conceptIds: ["perspective"], primaryTopicId: 'philosophy', excerpt: "and how to stand out in the sea of slop" },
+    { id: 'nl-07', title: "How I'd build a one-person business if I started over in 2026", date: '2026-01-03', source: 'newsletter', url: "https://thedankoe.com/letters/how-id-build-a-one-person-business/", conceptIds: ["one-person-biz","ai-tool"], primaryTopicId: 'business', excerpt: "Info products are dead & AI changes the game" },
+    { id: 'nl-08', title: "You have about 24 months to learn these skills", date: '2025-12-31', source: 'newsletter', url: "https://thedankoe.com/letters/something-is-different-about-2026/", conceptIds: ["ai-tool"], primaryTopicId: 'ai-tech', excerpt: "The AI backlash is here & what skills to learn" },
+    { id: 'nl-09', title: "How to fix your entire life in 1 day", date: '2025-12-23', source: 'newsletter', url: "https://thedankoe.com/letters/how-to-fix-your-entire-life-in-1/", conceptIds: ["perspective"], primaryTopicId: 'philosophy', excerpt: "do this before 2026" },
+    { id: 'nl-10', title: "How I Use AI To Learn 10x Faster", date: '2025-12-09', source: 'newsletter', url: "https://thedankoe.com/letters/how-i-use-ai-to-learn-10x-faster/", conceptIds: ["ai-tool"], primaryTopicId: 'ai-tech', excerpt: "and achieve big goals in less time" },
+    { id: 'nl-11', title: "Every ambitious person must learn this skill", date: '2025-12-05', source: 'newsletter', url: "https://thedankoe.com/letters/they-wont-teach-this-skill-in-school/", conceptIds: ["perspective"], primaryTopicId: 'philosophy', excerpt: "The skill everyone tells you is unethical" },
+    { id: 'nl-12', title: "How to use AI better than 99% of people", date: '2025-11-27', source: 'newsletter', url: "https://thedankoe.com/letters/how-to-use-ai-better-than-99-of-people/", conceptIds: ["ai-tool"], primaryTopicId: 'ai-tech', excerpt: "Most people don't know how to use AI" },
+    { id: 'nl-13', title: "How to articulate yourself intelligently", date: '2025-11-20', source: 'newsletter', url: "https://thedankoe.com/letters/how-to-articulate-yourself-intelligently/", conceptIds: ["perspective"], primaryTopicId: 'philosophy', excerpt: "The inner album of greatest hits, and 3 frameworks to practice with" },
+    { id: 'nl-14', title: "The most important skill to learn in the next 10 years", date: '2025-11-11', source: 'newsletter', url: "https://thedankoe.com/letters/the-most-important-skill-to-learn/", conceptIds: ["ai-tool"], primaryTopicId: 'ai-tech', excerpt: "why generalists win in the AI age" },
+    { id: 'nl-15', title: "The problem with the 40 hour workweek", date: '2025-11-03', source: 'newsletter', url: "https://thedankoe.com/letters/the-death-of-the-9-5-job-why-everyone/", conceptIds: ["perspective"], primaryTopicId: 'philosophy', excerpt: "and the death of the 9-5 job" },
+    { id: 'nl-16', title: "How to not waste your 20s (this may sting)", date: '2025-10-25', source: 'newsletter', url: "https://thedankoe.com/letters/how-to-not-waste-your-20s-this-may/", conceptIds: ["perspective"], primaryTopicId: 'philosophy', excerpt: "Learn how to learn, how to think, and how to earn" },
+    { id: 'nl-17', title: "A dopamine detox to reset your life in 30 days", date: '2025-10-16', source: 'newsletter', url: "https://thedankoe.com/letters/a-dopamine-detox-to-reset-your-life/", conceptIds: ["perspective"], primaryTopicId: 'philosophy', excerpt: "Because most of modern life has become a blur, and you're tired of it" },
+    { id: 'nl-18', title: "How to become so focused it feels illegal", date: '2025-10-09', source: 'newsletter', url: "https://thedankoe.com/letters/how-to-become-so-focused-it-feels/", conceptIds: ["focus","ai-tool"], primaryTopicId: 'self-dev', excerpt: "On deep work and brain altering technology" },
+    { id: 'nl-19', title: "Yes, the matrix is real, here's how to escape it", date: '2025-10-02', source: 'newsletter', url: "https://thedankoe.com/letters/the-social-matrix-how-the-1-elites/", conceptIds: ["perspective"], primaryTopicId: 'philosophy', excerpt: "it's not what you think" },
+    { id: 'nl-20', title: "You won't be the same person in 6 months (how to master anything, fast)", date: '2025-09-23', source: 'newsletter', url: "https://thedankoe.com/letters/you-wont-be-the-same-person-in-6/", conceptIds: ["perspective"], primaryTopicId: 'philosophy', excerpt: "Why it's so damn hard to change your life" },
+    { id: 'nl-21', title: "What the f*ck is wrong with everyone right now?", date: '2025-09-17', source: 'newsletter', url: "https://thedankoe.com/letters/what-the-fck-is-wrong-with-everyone/", conceptIds: ["perspective"], primaryTopicId: 'philosophy', excerpt: "The world is going insane (as usual)" },
+    { id: 'nl-22', title: "Why \"work-life balance\" will ruin your life", date: '2025-09-15', source: 'newsletter', url: "https://thedankoe.com/letters/why-work-life-balance-will-ruin-your/", conceptIds: ["perspective"], primaryTopicId: 'philosophy', excerpt: "You need to be extreme if you want a zestful life" },
+    { id: 'nl-23', title: "How To Turn 1 Idea Into 1000 That People Can't Help But Read", date: '2025-09-13', source: 'newsletter', url: "https://thedankoe.com/letters/how-to-turn-1-idea-into-1000-that/", conceptIds: ["personal-brand","writing-think"], primaryTopicId: 'business', excerpt: "A simple habit to write content that builds a memorable brand" },
+    { id: 'yt-01', title: "How Smart Creators Will Grow An Audience From Zero", date: '2025-02-10', source: 'youtube', url: "https://youtube.com/@dankoe", conceptIds: ["personal-brand","content-repurp","digital-lev"], primaryTopicId: 'business', excerpt: "The step-by-step process for building a personal brand from nothing in the creator economy." },
+    { id: 'yt-02', title: "How To Start A One-Person Business With AI", date: '2025-05-01', source: 'youtube', url: "https://youtube.com/@dankoe", conceptIds: ["one-person-biz","ai-tool","digital-lev"], primaryTopicId: 'business', excerpt: "Using AI to accelerate every pillar of the one-person business model." },
+    { id: 'yt-03', title: "How To Learn Anything 10x Faster With AI", date: '2025-06-15', source: 'youtube', url: "https://youtube.com/@dankoe", conceptIds: ["ai-tool","self-exp","future-skills"], primaryTopicId: 'ai-tech', excerpt: "The meta-skill of learning itself becomes the most valuable asset in an AI-powered world." },
+    { id: 'yt-04', title: "The 2 Hour Writer — Write Less, Earn More", date: '2025-05-20', source: 'youtube', url: "https://youtube.com/@dankoe", conceptIds: ["two-hour-writer","content-repurp","writing-think"], primaryTopicId: 'writing', excerpt: "The system behind writing one newsletter and distributing it everywhere in under 10 minutes." },
+    { id: 'pod-01', title: "The Most Important Skill To Learn In The Next 10 Years", date: '2025-12-20', source: 'podcast', url: "https://open.spotify.com/show/3lZRG3LCFZxKkQVSsCwoyN", conceptIds: ["future-skills","ai-tool","writing-think"], primaryTopicId: 'ai-tech', excerpt: "Writing is the foundation of all media. The skill that compounds across every platform." },
+    { id: 'pod-02', title: "If I Built An Audience From Zero In 2026", date: '2026-01-20', source: 'podcast', url: "https://open.spotify.com/show/3lZRG3LCFZxKkQVSsCwoyN", conceptIds: ["personal-brand","content-repurp","digital-lev"], primaryTopicId: 'business', excerpt: "Start with Twitter, write daily, build the newsletter, repurpose across all platforms." },
+    { id: 'pod-03', title: "How To Design Your Life For Peak Creativity", date: '2025-10-20', source: 'podcast', url: "https://open.spotify.com/show/3lZRG3LCFZxKkQVSsCwoyN", conceptIds: ["lifestyle-des","energy","self-exp"], primaryTopicId: 'lifestyle', excerpt: "Lifestyle design is not copying someone else — it is collecting and discarding perspectives." },
+    { id: 'pod-04', title: "Spiral Dynamics — The Hidden Pattern of Human Development", date: '2025-08-10', source: 'podcast', url: "https://open.spotify.com/show/3lZRG3LCFZxKkQVSsCwoyN", conceptIds: ["wake-clean-grow","human-3","ego-dev"], primaryTopicId: 'spirituality', excerpt: "Human value systems evolve through predictable stages in an upward spiral of consciousness." }
+  ]
+};
+
+/* ============================================================
+ * HELPERS
+ * ============================================================ */
+const $ = s => document.querySelector(s);
+const topicMap = Object.fromEntries(DATA.topics.map(t => [t.id, t]));
+const sourceMap = Object.fromEntries(DATA.sources.map(s => [s.id, s]));
+const conceptMap = Object.fromEntries(DATA.concepts.map(c => [c.id, c]));
+const fmtDate = d => new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+const getVar = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+/* ============================================================
+ * STATE — 单一状态源
+ * ============================================================ */
+const State = {
+  view: 'graph',
+  topics: new Set(),   // empty = all on
+  sources: new Set(),  // empty = all on
+  search: '',
+  selected: null,      // { type: 'concept'|'item', id }
+
+  isConceptOn(c) {
+    if (this.topics.has(c.topicId)) return false;
+    if (this.search) {
+      const q = this.search.toLowerCase();
+      return c.label.toLowerCase().includes(q) || c.desc.toLowerCase().includes(q);
+    }
+    return true;
+  },
+
+  isItemOn(item) {
+    if (this.topics.has(item.primaryTopicId)) return false;
+    if (this.sources.has(item.source)) return false;
+    if (this.search) {
+      const q = this.search.toLowerCase();
+      return item.title.toLowerCase().includes(q) || item.excerpt.toLowerCase().includes(q);
+    }
+    return true;
+  }
+};
+
+/* ============================================================
+ * TIP — 悬浮提示
+ * ============================================================ */
+const Tip = {
+  el: null,
+  init() { this.el = $('#tip'); },
+  show(ev, html) {
+    this.el.innerHTML = html;
+    this.el.classList.add('on');
+    const r = this.el.getBoundingClientRect();
+    let x = ev.clientX + 14, y = ev.clientY - 10;
+    if (x + r.width > window.innerWidth - 8) x = ev.clientX - r.width - 14;
+    if (y + r.height > window.innerHeight - 8) y = ev.clientY - r.height;
+    if (y < 8) y = 8;
+    this.el.style.left = x + 'px';
+    this.el.style.top = y + 'px';
+  },
+  move(ev) {
+    let x = ev.clientX + 14, y = ev.clientY - 10;
+    const r = this.el.getBoundingClientRect();
+    if (x + r.width > window.innerWidth - 8) x = ev.clientX - r.width - 14;
+    this.el.style.left = x + 'px';
+    this.el.style.top = y + 'px';
+  },
+  hide() { this.el.classList.remove('on'); }
+};
+
+/* ============================================================
+ * PANEL — 详情面板
+ * ============================================================ */
+const Panel = {
+  el: null, content: null,
+  init() {
+    this.el = $('#panel');
+    this.content = $('#panelContent');
+    $('#panelClose').onclick = () => this.close();
+  },
+  open() { this.el.classList.add('open'); },
+  close() { this.el.classList.remove('open'); State.selected = null; },
+
+  showConcept(c) {
+    const topic = topicMap[c.topicId];
+    const items = DATA.items.filter(it => it.conceptIds.includes(c.id));
+    State.selected = { type: 'concept', id: c.id };
+
+    this.content.innerHTML = `
+      <div class="panel-title">${c.label}</div>
+      <div class="panel-meta">
+        <span class="sdot" style="background:${topic.color}"></span>
+        <span style="color:${topic.color}">${topic.label}</span>
+        <span>${items.length} content items</span>
+      </div>
+      <div class="panel-hr"></div>
+      <div class="panel-desc">${c.desc}</div>
+      <div class="panel-hr"></div>
+      <div class="section-label">Related Content</div>
+      <div class="panel-items">
+        ${items.map(it => {
+          const s = sourceMap[it.source];
+          return `<div class="p-item" data-id="${it.id}">
+            <div class="p-item-title">${it.title}</div>
+            <div class="p-item-meta"><span class="sdot" style="background:${s.color}"></span>${s.label} · ${fmtDate(it.date)}</div>
+          </div>`;
+        }).join('')}
+      </div>`;
+
+    this.content.querySelectorAll('.p-item').forEach(el => {
+      el.onclick = () => {
+        const item = DATA.items.find(i => i.id === el.dataset.id);
+        if (item) this.showItem(item);
+      };
+    });
+    this.open();
+  },
+
+  showItem(item) {
+    const src = sourceMap[item.source];
+    const topic = topicMap[item.primaryTopicId];
+    const concepts = item.conceptIds.map(id => conceptMap[id]).filter(Boolean);
+    State.selected = { type: 'item', id: item.id };
+
+    this.content.innerHTML = `
+      <div class="panel-title">${item.title}</div>
+      <div class="panel-meta">
+        <span class="sdot" style="background:${src.color}"></span>
+        <span>${src.label}</span>
+        <span>${fmtDate(item.date)}</span>
+      </div>
+      <div class="panel-hr"></div>
+      <div class="panel-tags">
+        <span class="tag" style="border-color:${topic.color};color:${topic.color}">${topic.label}</span>
+      </div>
+      <div class="section-label">Concepts</div>
+      <div class="panel-tags">
+        ${concepts.map(c => {
+          const tc = topicMap[c.topicId].color;
+          return `<span class="tag concept-click" data-cid="${c.id}" style="border-color:${tc};color:${tc};cursor:pointer">${c.label}</span>`;
+        }).join('')}
+      </div>
+      <div class="panel-hr"></div>
+      <div class="panel-desc">${item.excerpt}</div>
+      <div class="panel-hr"></div>
+      <a class="panel-link" href="${item.url}" target="_blank" rel="noopener">Open Original →</a>`;
+
+    this.content.querySelectorAll('.concept-click').forEach(el => {
+      el.onclick = () => {
+        const c = conceptMap[el.dataset.cid];
+        if (c) this.showConcept(c);
+      };
+    });
+    this.open();
+  }
+};
+
+/* ============================================================
+ * GRAPH — D3 力导向概念图谱
+ * ============================================================ */
+const Graph = {
+  svg: null, g: null, sim: null, rendered: false,
+  nodes: null, edges: null, labels: null,
+  conceptData: [], linkData: [],
+
+  init() {
+    this.svg = d3.select('#graph-svg');
+    this.g = this.svg.append('g');
+
+    const zoom = d3.zoom()
+      .scaleExtent([0.25, 5])
+      .on('zoom', e => this.g.attr('transform', e.transform));
+    this.svg.call(zoom);
+    this.svg.on('dblclick.zoom', null); // disable double-click zoom
+
+    this.edgeG = this.g.append('g');
+    this.nodeG = this.g.append('g');
+    this.labelG = this.g.append('g');
+  },
+
+  render() {
+    if (this.rendered) return;
+    this.rendered = true;
+
+    const W = window.innerWidth;
+    const H = window.innerHeight - 100;
+
+    // 深拷贝数据 (D3 会修改)
+    this.conceptData = DATA.concepts.map(c => ({ ...c }));
+    this.linkData = DATA.conceptLinks.map(l => ({ ...l }));
+
+    // 主题质心 — 围绕中心排列
+    const centroids = {};
+    DATA.topics.forEach((t, i) => {
+      const a = (i / DATA.topics.length) * Math.PI * 2 - Math.PI / 2;
+      const r = Math.min(W, H) * 0.28;
+      centroids[t.id] = { x: W / 2 + Math.cos(a) * r, y: H / 2 + Math.sin(a) * r };
+    });
+
+    // 节点尺寸
+    const rScale = d3.scaleSqrt()
+      .domain([1, d3.max(this.conceptData, d => d.weight)])
+      .range([6, 28]);
+
+    // 自定义聚类力
+    function forceCluster(cents, str) {
+      let nodes;
+      function force(alpha) {
+        for (const d of nodes) {
+          const c = cents[d.topicId];
+          if (c) { d.vx += (c.x - d.x) * alpha * str; d.vy += (c.y - d.y) * alpha * str; }
+        }
+      }
+      force.initialize = n => { nodes = n; };
+      return force;
+    }
+
+    // 力模拟
+    this.sim = d3.forceSimulation(this.conceptData)
+      .force('link', d3.forceLink(this.linkData).id(d => d.id).distance(d => 120 * (1 - d.strength)).strength(d => d.strength * 0.4))
+      .force('charge', d3.forceManyBody().strength(-260))
+      .force('center', d3.forceCenter(W / 2, H / 2).strength(0.04))
+      .force('collide', d3.forceCollide().radius(d => rScale(d.weight) + 6))
+      .force('cluster', forceCluster(centroids, 0.06))
+      .on('tick', () => this.tick());
+
+    // 边
+    this.edges = this.edgeG.selectAll('line').data(this.linkData).join('line')
+      .attr('class', 'edge')
+      .attr('stroke', getVar('--edge-color'))
+      .attr('stroke-width', d => d.strength * 2.5);
+
+    // 节点
+    this.nodes = this.nodeG.selectAll('circle').data(this.conceptData).join('circle')
+      .attr('r', d => rScale(d.weight))
+      .attr('fill', d => topicMap[d.topicId].color)
+      .attr('fill-opacity', 0.75)
+      .attr('stroke', d => topicMap[d.topicId].color)
+      .attr('stroke-width', 1.5)
+      .attr('stroke-opacity', 0.25)
+      .style('cursor', 'pointer')
+      .style('filter', d => {
+        const glow = parseFloat(getVar('--node-glow')) || 1;
+        const hex = Math.round(0x44 * glow).toString(16).padStart(2, '0');
+        return `drop-shadow(0 0 ${3 + d.weight}px ${topicMap[d.topicId].color}${hex})`;
+      })
+      .call(d3.drag()
+        .on('start', (e, d) => { if (!e.active) this.sim.alphaTarget(0.3).restart(); d.fx = d.x; d.fy = d.y; })
+        .on('drag', (e, d) => { d.fx = e.x; d.fy = e.y; })
+        .on('end', (e, d) => { if (!e.active) this.sim.alphaTarget(0); d.fx = null; d.fy = null; })
+      );
+
+    // 标签
+    this.labels = this.labelG.selectAll('text').data(this.conceptData).join('text')
+      .attr('class', 'node-label')
+      .text(d => d.label)
+      .attr('dy', d => rScale(d.weight) + 13)
+      .attr('font-size', d => d.weight > 4 ? '11px' : '9.5px')
+      .attr('opacity', d => d.weight >= 2 ? 0.85 : 0.5);
+
+    // 交互
+    this.nodes
+      .on('mouseenter', (e, d) => {
+        this.highlight(d);
+        const topic = topicMap[d.topicId];
+        const cnt = DATA.items.filter(it => it.conceptIds.includes(d.id)).length;
+        Tip.show(e, `<div class="tip-title">${d.label}</div><div class="tip-sub">${topic.label} · ${cnt} items</div>`);
+      })
+      .on('mousemove', (e) => Tip.move(e))
+      .on('mouseleave', () => { this.unhighlight(); Tip.hide(); })
+      .on('click', (e, d) => { e.stopPropagation(); Panel.showConcept(d); });
+
+    // 点击空白关闭面板
+    this.svg.on('click', () => Panel.close());
+  },
+
+  tick() {
+    this.edges
+      .attr('x1', d => d.source.x).attr('y1', d => d.source.y)
+      .attr('x2', d => d.target.x).attr('y2', d => d.target.y);
+    this.nodes.attr('cx', d => d.x).attr('cy', d => d.y);
+    this.labels.attr('x', d => d.x).attr('y', d => d.y);
+  },
+
+  highlight(d) {
+    const connected = new Set([d.id]);
+    this.linkData.forEach(l => {
+      const sid = l.source.id || l.source, tid = l.target.id || l.target;
+      if (sid === d.id) connected.add(tid);
+      if (tid === d.id) connected.add(sid);
+    });
+    this.nodes.attr('opacity', n => connected.has(n.id) ? 1 : 0.08);
+    this.labels.attr('opacity', n => connected.has(n.id) ? 1 : 0.05);
+    this.edges
+      .attr('stroke', l => {
+        const sid = l.source.id || l.source, tid = l.target.id || l.target;
+        return (sid === d.id || tid === d.id) ? getVar('--edge-hover') : getVar('--edge-dim');
+      })
+      .attr('stroke-width', l => {
+        const sid = l.source.id || l.source, tid = l.target.id || l.target;
+        return (sid === d.id || tid === d.id) ? l.strength * 3 : l.strength * 1.5;
+      });
+  },
+
+  unhighlight() {
+    this.nodes.attr('opacity', d => State.isConceptOn(d) ? 0.75 : 0.08);
+    this.labels.attr('opacity', d => State.isConceptOn(d) ? (d.weight >= 2 ? 0.85 : 0.5) : 0.05);
+    this.edges
+      .attr('stroke', getVar('--edge-color'))
+      .attr('stroke-width', d => d.strength * 2.5);
+  },
+
+  applyFilter() {
+    if (!this.rendered) return;
+    this.nodes.attr('opacity', d => State.isConceptOn(d) ? 0.75 : 0.08);
+    this.labels.attr('opacity', d => State.isConceptOn(d) ? (d.weight >= 2 ? 0.85 : 0.5) : 0.05);
+    this.edges.attr('opacity', l => {
+      const sc = this.conceptData.find(c => c.id === (l.source.id || l.source));
+      const tc = this.conceptData.find(c => c.id === (l.target.id || l.target));
+      return (sc && State.isConceptOn(sc) && tc && State.isConceptOn(tc)) ? 1 : 0.04;
+    });
+  },
+
+  stop() { if (this.sim) this.sim.stop(); },
+  restart() { if (this.sim) this.sim.alpha(0.1).restart(); }
+};
+
+/* ============================================================
+ * TIMELINE — 时间线泳道视图
+ * ============================================================ */
+const Timeline = {
+  svg: null, g: null, rendered: false,
+  axisG: null, contentG: null, xScale: null,
+
+  init() {
+    this.svg = d3.select('#timeline-svg');
+    this.g = this.svg.append('g');
+    this.axisG = this.svg.append('g').attr('class', 'time-axis');
+  },
+
+  render() {
+    if (this.rendered) return;
+    this.rendered = true;
+
+    const W = window.innerWidth;
+    const H = window.innerHeight - 100;
+    const pad = { top: 50, left: 140, right: 40, bottom: 30 };
+    const topics = DATA.topics;
+    const laneH = (H - pad.top - pad.bottom) / topics.length;
+    const topicIdx = Object.fromEntries(topics.map((t, i) => [t.id, i]));
+
+    // 时间尺
+    const dates = DATA.items.map(d => new Date(d.date));
+    const ext = d3.extent(dates);
+    ext[0] = d3.timeMonth.offset(ext[0], -1);
+    ext[1] = d3.timeMonth.offset(ext[1], 1);
+
+    this.xScale = d3.scaleTime().domain(ext).range([pad.left, W - pad.right]);
+    const xAxis = d3.axisTop(this.xScale).ticks(d3.timeMonth.every(1)).tickFormat(d3.timeFormat('%b %Y'));
+    this.axisG.attr('transform', `translate(0, ${pad.top})`).call(xAxis);
+
+    // Zoom
+    const zoom = d3.zoom()
+      .scaleExtent([0.5, 6])
+      .on('zoom', e => {
+        this.g.attr('transform', e.transform);
+        const newX = e.transform.rescaleX(this.xScale);
+        this.axisG.call(xAxis.scale(newX));
+      });
+    this.svg.call(zoom);
+
+    // 泳道背景
+    topics.forEach((t, i) => {
+      const y = pad.top + i * laneH;
+      this.g.append('rect')
+        .attr('x', 0).attr('y', y).attr('width', W * 3).attr('height', laneH)
+        .attr('fill', t.color).attr('class', 'lane-bg');
+      this.g.append('line')
+        .attr('x1', 0).attr('y1', y).attr('x2', W * 3).attr('y2', y)
+        .attr('stroke', t.color).attr('stroke-opacity', 0.08);
+      this.g.append('text')
+        .attr('x', 12).attr('y', y + laneH / 2)
+        .attr('fill', t.color).attr('class', 'lane-label')
+        .attr('dominant-baseline', 'middle').text(t.label);
+    });
+
+    // 内容点定位 — 防重叠
+    const sorted = [...DATA.items].sort((a, b) => new Date(a.date) - new Date(b.date));
+    const placed = [];
+    const dotR = 8;
+
+    sorted.forEach(item => {
+      const x = this.xScale(new Date(item.date));
+      const li = topicIdx[item.primaryTopicId];
+      const laneY = pad.top + li * laneH;
+      let row = 0;
+      while (placed.some(p => p.li === li && p.row === row && Math.abs(p.x - x) < dotR * 2.5)) row++;
+      const y = laneY + laneH / 2 + (row * (dotR * 2.5)) - (laneH * 0.15);
+      placed.push({ x, y, li, row, item });
+    });
+
+    // 绘制点
+    const dots = this.g.selectAll('.tl-dot').data(placed).join('g')
+      .attr('class', 'tl-dot')
+      .attr('transform', d => `translate(${d.x},${d.y})`);
+
+    dots.append('circle')
+      .attr('r', dotR)
+      .attr('fill', d => topicMap[d.item.primaryTopicId].color)
+      .attr('fill-opacity', 0.65)
+      .attr('stroke', d => topicMap[d.item.primaryTopicId].color)
+      .attr('stroke-width', 1)
+      .attr('stroke-opacity', 0.2)
+      .style('filter', d => `drop-shadow(0 0 4px ${topicMap[d.item.primaryTopicId].color}33)`);
+
+    // 源标记 — 小点
+    dots.append('circle')
+      .attr('cx', dotR * 0.7).attr('cy', -dotR * 0.7)
+      .attr('r', 3)
+      .attr('fill', d => sourceMap[d.item.source].color);
+
+    // 交互
+    dots
+      .on('mouseenter', (e, d) => {
+        d3.select(e.currentTarget).select('circle').transition().duration(120).attr('r', dotR + 3);
+        const s = sourceMap[d.item.source];
+        Tip.show(e, `<div class="tip-title">${d.item.title}</div><div class="tip-sub">${s.label} · ${fmtDate(d.item.date)}</div>`);
+      })
+      .on('mousemove', e => Tip.move(e))
+      .on('mouseleave', (e) => {
+        d3.select(e.currentTarget).select('circle').transition().duration(120).attr('r', dotR);
+        Tip.hide();
+      })
+      .on('click', (e, d) => { e.stopPropagation(); Panel.showItem(d.item); });
+
+    this.svg.on('click', () => Panel.close());
+    this.dots = dots;
+    this.dotData = placed;
+  },
+
+  applyFilter() {
+    if (!this.rendered || !this.dots) return;
+    this.dots.attr('opacity', d => State.isItemOn(d.item) ? 1 : 0.06);
+  }
+};
+
+/* ============================================================
+ * UI — 过滤器、搜索、视图切换
+ * ============================================================ */
+const UI = {
+  init() {
+    this.renderFilters();
+    this.setupToggle();
+    this.setupSearch();
+    this.renderLegend();
+    this.updateStats();
+  },
+
+  renderFilters() {
+    const bar = $('#filterBar');
+    let html = '<span class="filter-label">Topics</span><div class="filter-group" id="topicPills">';
+    DATA.topics.forEach(t => {
+      html += `<button class="pill on" data-topic="${t.id}" style="--pill-c:${t.color}">${t.label}</button>`;
+    });
+    html += '</div><div class="filter-sep"></div><span class="filter-label">Source</span><div class="filter-group" id="srcPills">';
+    DATA.sources.forEach(s => {
+      html += `<button class="pill on" data-src="${s.id}" style="--pill-c:${s.color}">${s.label}</button>`;
+    });
+    html += '</div>';
+    bar.innerHTML = html;
+
+    bar.querySelectorAll('[data-topic]').forEach(el => {
+      el.onclick = () => {
+        const id = el.dataset.topic;
+        if (State.topics.has(id)) { State.topics.delete(id); el.classList.add('on'); }
+        else { State.topics.add(id); el.classList.remove('on'); }
+        // 如果全部都被关掉了，重置（意味着全部打开）
+        if (State.topics.size === DATA.topics.length) { State.topics.clear(); bar.querySelectorAll('[data-topic]').forEach(e => e.classList.add('on')); }
+        this.applyAll();
+      };
+    });
+
+    bar.querySelectorAll('[data-src]').forEach(el => {
+      el.onclick = () => {
+        const id = el.dataset.src;
+        if (State.sources.has(id)) { State.sources.delete(id); el.classList.add('on'); }
+        else { State.sources.add(id); el.classList.remove('on'); }
+        if (State.sources.size === DATA.sources.length) { State.sources.clear(); bar.querySelectorAll('[data-src]').forEach(e => e.classList.add('on')); }
+        this.applyAll();
+      };
+    });
+  },
+
+  setupToggle() {
+    const btns = document.querySelectorAll('.toggle-btn');
+    const ind = $('#toggleInd');
+
+    const updateInd = () => {
+      const active = document.querySelector('.toggle-btn.active');
+      if (active) {
+        ind.style.left = active.offsetLeft + 'px';
+        ind.style.width = active.offsetWidth + 'px';
+      }
+    };
+
+    btns.forEach(btn => {
+      btn.onclick = () => {
+        btns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        updateInd();
+        App.switchView(btn.dataset.view);
+      };
+    });
+
+    requestAnimationFrame(updateInd);
+  },
+
+  setupSearch() {
+    let timer;
+    $('#searchInput').oninput = (e) => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        State.search = e.target.value.trim();
+        this.applyAll();
+      }, 200);
+    };
+  },
+
+  applyAll() {
+    Graph.applyFilter();
+    Timeline.applyFilter();
+    this.updateStats();
+  },
+
+  renderLegend() {
+    const el = $('#legend');
+    el.innerHTML = DATA.sources.map(s =>
+      `<div class="leg"><span class="leg-dot" style="background:${s.color}"></span>${s.label}</div>`
+    ).join('');
+  },
+
+  updateStats() {
+    const visItems = DATA.items.filter(it => State.isItemOn(it)).length;
+    const visConcepts = DATA.concepts.filter(c => State.isConceptOn(c)).length;
+    $('#stats').textContent = `${visConcepts} concepts · ${visItems} items`;
+  }
+};
+
+/* ============================================================
+ * APP — 启动和协调
+ * ============================================================ */
+const App = {
+  init() {
+    this.createStarfield();
+    Tip.init();
+    Panel.init();
+    Graph.init();
+    Timeline.init();
+    UI.init();
+    this.setupTheme();
+
+    // 默认渲染 Graph
+    Graph.render();
+
+    window.addEventListener('resize', () => this.createStarfield());
+  },
+
+  setupTheme() {
+    $('#themeBtn').onclick = () => {
+      document.body.classList.toggle('light');
+      this.createStarfield();
+      // 刷新图谱颜色 — 读取新 CSS 变量值
+      if (Graph.rendered) {
+        Graph.edges.attr('stroke', getVar('--edge-color'));
+        Graph.nodes.style('filter', d => {
+          const glow = parseFloat(getVar('--node-glow')) || 1;
+          const hex = Math.round(0x44 * glow).toString(16).padStart(2, '0');
+          return `drop-shadow(0 0 ${3 + d.weight}px ${topicMap[d.topicId].color}${hex})`;
+        });
+        Graph.labels.attr('class', 'node-label'); // force repaint for stroke var
+      }
+    };
+  },
+
+  switchView(view) {
+    State.view = view;
+    Panel.close();
+    Tip.hide();
+
+    if (view === 'graph') {
+      document.getElementById('graph-svg').style.display = 'block';
+      document.getElementById('timeline-svg').style.display = 'none';
+      if (!Graph.rendered) Graph.render();
+      Graph.restart();
+    } else {
+      document.getElementById('graph-svg').style.display = 'none';
+      document.getElementById('timeline-svg').style.display = 'block';
+      Graph.stop();
+      if (!Timeline.rendered) Timeline.render();
+      Timeline.applyFilter();
+    }
+  },
+
+  createStarfield() {
+    const c = document.getElementById('starfield');
+    const ctx = c.getContext('2d');
+    c.width = window.innerWidth;
+    c.height = window.innerHeight;
+    ctx.clearRect(0, 0, c.width, c.height);
+
+    const light = document.body.classList.contains('light');
+    const count = light ? 200 : 400;
+
+    for (let i = 0; i < count; i++) {
+      const x = Math.random() * c.width;
+      const y = Math.random() * c.height;
+      const r = Math.random() * 1.2 + 0.15;
+      const a = Math.random() * (light ? 0.06 : 0.35) + 0.03;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fillStyle = light ? `rgba(100,100,160,${a})` : `rgba(180,180,255,${a})`;
+      ctx.fill();
+    }
+  }
+};
+
+/* 启动 */
+App.init();
+</script>
+</body>
+</html>
